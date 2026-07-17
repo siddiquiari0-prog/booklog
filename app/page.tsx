@@ -1,14 +1,25 @@
-import { supabase } from '@/lib/supabase';
+import { createClient } from '@/lib/supabase-server';
 
 export default async function Home() {
-  const { data: books } = await supabase.from('books').select();
+  const supabase = await createClient();
+
+  const { data: { user } } = await supabase.auth.getUser();
+  console.log('SERVER SEES USER:', user?.id);
+
+  const { data: reads, error } = await supabase
+    .from('reads')
+    .select('id, status, rating, books(title, author)');
+
+  console.log('READS:', reads, 'ERROR:', error);
 
   return (
     <div>
       <h1>Booklog</h1>
       <ul>
-        {books?.map((book) => (
-          <li key={book.id}>{book.title} — {book.author}</li>
+        {reads?.map((read) => (
+          <li key={read.id}>
+            {read.books?.title} — {read.status} — rating {read.rating}
+          </li>
         ))}
       </ul>
     </div>
